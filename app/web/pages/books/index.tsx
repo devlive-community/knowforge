@@ -633,6 +633,8 @@ function ActionRow({ book, menu, canManage, canEdit }: { book: Book; menu: React
   )
 }
 
+const CHAPTER_PANEL_HEIGHT = 360
+
 // ChapterPanel 书籍章节弹出列表：懒加载文档树，点击进阅读，铅笔进编辑。
 // 用 Portal + fixed 定位渲染到 body，避免被卡片的 overflow-hidden 裁切（导致左侧内容显示不全）。
 function ChapterPanel({ book, canEdit, triggerRef, onClose }: { book: Book; canEdit: boolean; triggerRef: React.RefObject<HTMLButtonElement>; onClose: () => void }) {
@@ -655,9 +657,11 @@ function ChapterPanel({ book, canEdit, triggerRef, onClose }: { book: Book; canE
       const spaceAbove = rect.top
       const spaceBelow = window.innerHeight - rect.bottom
       const above = spaceAbove > spaceBelow
+      // 固定高度（不随章节数量或加载状态变化），可用空间不足时才收缩
+      const height = Math.min(CHAPTER_PANEL_HEIGHT, (above ? spaceAbove : spaceBelow) - 16)
       setStyle(above
-        ? { left, width, bottom: window.innerHeight - rect.top + 8, maxHeight: spaceAbove - 16 }
-        : { left, width, top: rect.bottom + 8, maxHeight: spaceBelow - 16 })
+        ? { left, width, height, bottom: window.innerHeight - rect.top + 8 }
+        : { left, width, height, top: rect.bottom + 8 })
     }
     place()
     window.addEventListener('resize', place)
@@ -678,8 +682,8 @@ function ChapterPanel({ book, canEdit, triggerRef, onClose }: { book: Book; canE
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {error && <p className="px-4 py-3 text-sm text-rose-500">{error}</p>}
-          {!error && docs === null && <Loading className="py-6" label={t('books.chapters.loading')} />}
-          {docs !== null && rows.length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-400">{t('books.chapters.empty')}</p>}
+          {!error && docs === null && <div className="flex h-full items-center justify-center"><Loading label={t('books.chapters.loading')} /></div>}
+          {docs !== null && rows.length === 0 && <p className="flex h-full items-center justify-center px-4 text-sm text-slate-400">{t('books.chapters.empty')}</p>}
           {rows.map((row) => (
             <div key={row.doc.id} className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50">
               <Link href={`/book/reader/${encodeURIComponent(book.slug)}/${row.doc.slug}`}
